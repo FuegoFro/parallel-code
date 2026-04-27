@@ -1,14 +1,17 @@
-import { app, BrowserWindow, session, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, session, shell } from 'electron';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { execFileSync } from 'child_process';
-import { registerAllHandlers } from './ipc/register.js';
+// registerAllHandlers is temporarily disabled while handlers migrate to the
+// backend subprocess (Tasks 7-14). It will be removed entirely in Task 15.
+// import { registerAllHandlers } from './ipc/register.js';
 import { killAllAgents } from './ipc/pty.js';
 import { stopAllPlanWatchers } from './ipc/plans.js';
 import { stopAllStepsWatchers } from './ipc/steps.js';
 import { IPC } from './ipc/channels.js';
 import { resolveUserShell } from './user-shell.js';
+import { createBridge, type Bridge } from './backend-bridge.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -100,6 +103,14 @@ function verifyPreloadAllowlist(): void {
 if (!app.isPackaged) verifyPreloadAllowlist();
 
 let mainWindow: BrowserWindow | null = null;
+let bridge: Bridge | null = null;
+
+async function startBridge(): Promise<Bridge> {
+  const b = createBridge();
+  await b.waitForReady();
+  ipcMain.handle('_ping', () => b.invoke('_ping', []));
+  return b;
+}
 
 function getIconPath(): string | undefined {
   if (process.platform !== 'linux') return undefined;
@@ -124,7 +135,10 @@ function createWindow() {
     },
   });
 
-  registerAllHandlers(mainWindow);
+  // Handlers are being migrated to the backend subprocess (Tasks 7-14).
+  // The bridge is started in app.whenReady() and exposes a temporary _ping
+  // handler today; per-feature handlers come back as they migrate.
+  // registerAllHandlers(mainWindow);
 
   // Open links in external browser instead of inside Electron
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -178,7 +192,7 @@ function createWindow() {
   });
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   // Grant microphone and clipboard access (deny camera/video)
   session.defaultSession.setPermissionRequestHandler(
     (_webContents, permission, callback, details) => {
@@ -193,10 +207,16 @@ app.whenReady().then(() => {
     },
   );
 
+  bridge = await startBridge();
   createWindow();
 });
 
-app.on('before-quit', () => {
+app.on('before-quit', async () => {
+  // NOTE: returning a Promise from before-quit does not actually delay quit;
+  // Electron's before-quit is fire-and-forget. dispose() may not finish before
+  // the process exits — accepted today because the backend exits cleanly when
+  // its stdin closes anyway. Revisit if a stricter shutdown protocol is needed.
+  if (bridge) await bridge.dispose();
   killAllAgents();
   stopAllPlanWatchers();
   stopAllStepsWatchers();

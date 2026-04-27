@@ -1,5 +1,7 @@
 import { EventEmitter } from 'events';
-import type { ChildProcess } from 'child_process';
+import { spawn as childSpawn, type ChildProcess } from 'child_process';
+import { fileURLToPath } from 'url';
+import path from 'path';
 import {
   createIdGenerator,
   createLineParser,
@@ -21,8 +23,8 @@ export interface Bridge {
   dispose(): Promise<void>;
 }
 
-type ChildLike = Pick<ChildProcess, 'stdin' | 'stdout' | 'stderr' | 'on' | 'once'> &
-  EventEmitter & { kill(signal?: string): void };
+type ChildLike = Pick<ChildProcess, 'stdin' | 'stdout' | 'stderr' | 'on' | 'once' | 'kill'> &
+  EventEmitter;
 
 type SpawnFn = () => ChildLike;
 
@@ -159,9 +161,20 @@ export function createBridge(opts: BridgeOpts = {}): Bridge {
 }
 
 function defaultSpawn(): ChildLike {
-  // Placeholder — the real platform-specific spawn is wired in Task 16.
-  // Importing this without overriding will fail loudly.
-  throw new Error(
-    'defaultSpawn not implemented — pass opts.spawn or wait until Task 16 wires the platform-specific spawn',
-  );
+  // Resolve the compiled backend entry relative to this file (works in both
+  // dist-electron/ at runtime and electron/ during vitest). The backend is
+  // built to dist-electron-backend/backend/main.js by `npm run compile:backend`.
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const backendEntry = path.resolve(here, '../dist-electron-backend/backend/main.js');
+  const child = childSpawn(process.execPath, [backendEntry], {
+    stdio: ['pipe', 'pipe', 'pipe'],
+    env: {
+      ...process.env,
+      // Tell Electron's bundled Node to run as plain Node when the parent is
+      // Electron. Harmless when process.execPath is a normal node binary
+      // (e.g. when vitest spawns this directly).
+      ELECTRON_RUN_AS_NODE: '1',
+    },
+  });
+  return child;
 }
