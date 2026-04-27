@@ -568,7 +568,7 @@ git commit -m "feat(backend): add entrypoint with _ready handshake and _ping"
 - Create: `electron/backend-bridge.ts`
 - Create: `electron/backend-bridge.test.ts`
 
-- [ ] **Step 1: Write failing tests for the bridge using a fake child process.**
+- [x] **Step 1: Write failing tests for the bridge using a fake child process.**
 
 Create `electron/backend-bridge.test.ts`:
 
@@ -665,7 +665,7 @@ describe('createBridge', () => {
 });
 ```
 
-- [ ] **Step 2: Run test file and confirm failure.**
+- [x] **Step 2: Run test file and confirm failure.**
 
 ```bash
 npx vitest run electron/backend-bridge.test.ts
@@ -673,7 +673,7 @@ npx vitest run electron/backend-bridge.test.ts
 
 Expected: FAIL — `Cannot find module './backend-bridge.js'`.
 
-- [ ] **Step 3: Implement `electron/backend-bridge.ts`.**
+- [x] **Step 3: Implement `electron/backend-bridge.ts`.**
 
 ```ts
 import { EventEmitter } from 'events';
@@ -823,7 +823,7 @@ function defaultSpawn() {
 }
 ```
 
-- [ ] **Step 4: Run tests to confirm they pass.**
+- [x] **Step 4: Run tests to confirm they pass.**
 
 ```bash
 npx vitest run electron/backend-bridge.test.ts
@@ -831,7 +831,7 @@ npx vitest run electron/backend-bridge.test.ts
 
 Expected: all 4 tests pass.
 
-- [ ] **Step 5: Commit.**
+- [x] **Step 5: Commit.**
 
 ```bash
 git add electron/backend-bridge.ts electron/backend-bridge.test.ts
