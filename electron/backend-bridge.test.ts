@@ -88,4 +88,12 @@ describe('createBridge', () => {
     fake.child.emit('exit', 0, null);
     await expect(promise).rejects.toThrow(/disconnected/i);
   });
+
+  it('rejects invoke() called after the backend has exited', async () => {
+    const fake = makeFakeChild();
+    const bridge = createBridge({ spawn: () => fake.child });
+    fake.sendFromBackend(encodeMessage({ kind: 'evt', channel: '_ready', payload: null }));
+    fake.child.emit('exit', 0, null);
+    await expect(bridge.invoke('after-exit', [])).rejects.toThrow(/disconnected/i);
+  });
 });

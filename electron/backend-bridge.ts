@@ -92,6 +92,9 @@ export function createBridge(opts: BridgeOpts = {}): Bridge {
     rejectAllPending(err);
   });
   child.on('exit', () => {
+    // Mark disposed so any subsequent invoke() fails fast instead of queueing
+    // into a pending map that will never drain.
+    disposed = true;
     const err = new BackendDisconnectedError();
     rejectReady(err);
     rejectAllPending(err);
@@ -112,6 +115,8 @@ export function createBridge(opts: BridgeOpts = {}): Bridge {
   }
 
   async function waitForReady(timeoutMs = 5000): Promise<void> {
+    // Timeout rejects this call only — readyPromise stays pending so a late
+    // _ready can still recover the bridge.
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<never>((_, rej) => {
       timer = setTimeout(
@@ -127,6 +132,8 @@ export function createBridge(opts: BridgeOpts = {}): Bridge {
   }
 
   async function dispose(): Promise<void> {
+    // Idempotent: also covers the case where 'exit' has already set disposed.
+    if (disposed) return;
     disposed = true;
     child.stdin?.end();
     await new Promise<void>((resolve) => {
@@ -136,6 +143,9 @@ export function createBridge(opts: BridgeOpts = {}): Bridge {
         } catch {
           /* already dead */
         }
+        // If SIGKILL doesn't produce an 'exit' event, the exit handler won't
+        // run — drain pending invokes here so callers don't hang.
+        rejectAllPending(new BackendDisconnectedError());
         resolve();
       }, 2000);
       child.once('exit', () => {
