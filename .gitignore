@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-electron
+dist-electron-backend
 dist-remote
 release
 coverage
