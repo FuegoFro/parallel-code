@@ -1,3 +1,5 @@
+import { StringDecoder } from 'node:string_decoder';
+
 export interface ReqMessage {
   kind: 'req';
   id: string;
@@ -35,10 +37,13 @@ export interface LineParser {
 }
 
 export function createLineParser(): LineParser {
+  // StringDecoder buffers incomplete multi-byte UTF-8 sequences across chunk
+  // boundaries; plain Buffer.toString('utf8') would replace them with U+FFFD.
+  const decoder = new StringDecoder('utf8');
   let buffer = '';
   return {
     push(chunk) {
-      buffer += chunk.toString('utf8');
+      buffer += decoder.write(chunk);
       const out: Message[] = [];
       let idx: number;
       while ((idx = buffer.indexOf('\n')) !== -1) {

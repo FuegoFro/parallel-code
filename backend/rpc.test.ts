@@ -39,6 +39,17 @@ describe('createLineParser', () => {
     const msgs = parser.push(Buffer.from('not json\n{"kind":"evt","channel":"x","payload":3}\n'));
     expect(msgs).toEqual([{ kind: 'evt', channel: 'x', payload: 3 }]);
   });
+
+  it('reassembles a multi-byte UTF-8 codepoint split across chunks', () => {
+    const parser = createLineParser();
+    // "café" — the é (U+00E9) is two UTF-8 bytes (0xC3 0xA9). Split between them.
+    const full = Buffer.from('{"kind":"evt","channel":"x","payload":"café"}\n', 'utf8');
+    const splitAt = full.indexOf(0xc3) + 1;
+    expect(parser.push(full.subarray(0, splitAt))).toEqual([]);
+    expect(parser.push(full.subarray(splitAt))).toEqual([
+      { kind: 'evt', channel: 'x', payload: 'café' },
+    ]);
+  });
 });
 
 describe('createIdGenerator', () => {
