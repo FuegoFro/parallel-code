@@ -14,7 +14,7 @@ behavior. Supporting Windows by wrapping every `node-pty` and
 permanent path-translation tax and symlink fragility on every handler.
 
 Instead, extract the backend into a separate Node.js subprocess on all
-platforms, so it can be spawned *inside WSL* on Windows and keep running
+platforms, so it can be spawned _inside WSL_ on Windows and keep running
 as pure Linux Node. One backend code path serves macOS, Linux, and
 Windows.
 

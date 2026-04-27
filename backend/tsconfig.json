@@ -1,0 +1,10 @@
+{
+  "extends": "../electron/tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../dist-electron-backend",
+    "rootDir": "..",
+    "composite": false
+  },
+  "include": ["./**/*.ts", "../electron/ipc/channels.ts", "../src/ipc/types.ts"],
+  "exclude": ["./**/*.test.ts"]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "parallel-code-backend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "../dist-electron-backend/main.js",
+  "dependencies": {
+    "node-pty": "^1.1.0",
+    "ws": "^8.19.0"
+  }
+}

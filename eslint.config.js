@@ -10,6 +10,7 @@ export default [
     ignores: [
       'dist/**',
       'dist-electron/**',
+      'dist-electron-backend/**',
       'dist-remote/**',
       'release/**',
       'node_modules/**',

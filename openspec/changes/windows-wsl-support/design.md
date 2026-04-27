@@ -332,7 +332,7 @@ PoC is validated.
   separate change with its own testing story (canvas detection vs
   `fc-list` fidelity on macOS / Linux).
 - **Remote-access WebSocket on Windows LAN.** Requires `netsh
-  portproxy` shim or WSL2 mirrored networking.
+portproxy` shim or WSL2 mirrored networking.
 - **Backend hot-reload in dev.** PoC uses full app restart on backend
   changes.
 - **"Real Windows" native backend** (no WSL). Future direction; hybrid

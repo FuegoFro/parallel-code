@@ -13,6 +13,7 @@
 ## File structure
 
 **New files:**
+
 - `backend/package.json` — Linux-side deps for the Windows install path.
 - `backend/tsconfig.json` — extends `electron/tsconfig.json`, outputs to `dist-electron-backend/`.
 - `backend/rpc.ts` — wire-format types (`ReqMessage`, `ResMessage`, `EvtMessage`), monotonic id generator, pure `parseLines` / `encodeMessage`.
@@ -26,6 +27,7 @@
 - `electron/backend-bridge.test.ts` — bridge unit tests using an in-memory child stub.
 
 **Modified files:**
+
 - `electron/main.ts` — creates the bridge before the window; wires `ipcMain.handle` for each IPC channel to `bridge.invoke`; wires bridge events to `win.webContents.send`.
 - `electron/ipc/register.ts` — becomes `electron/bridge-wiring.ts` (renamed): only contains channel → `bridge.invoke` wiring, no handler logic.
 - `electron/tsconfig.json` — unchanged or tightens `exclude` to skip `backend/`.
@@ -34,6 +36,7 @@
 - `src/components/TaskBranchInfoBar.tsx` and related share-UI code — add Windows-only "localhost only" copy (exact file confirmed during Task 18).
 
 **Deleted at the end:**
+
 - `electron/ipc/pty.ts`, `git.ts`, `tasks.ts`, `persistence.ts`, `plans.ts`, `steps.ts`, `agents.ts`, `ask-code.ts`, `ask-code-minimax.ts`, `coverage.ts`, `pr-checks.ts`, `validate.ts`, `keybindings.ts`, `system-fonts.ts` — moved to `backend/handlers/`.
 - `electron/remote/server.ts`, `protocol.ts`, `ring-buffer.ts` — moved to `backend/remote/`.
 - `electron/ipc/__tests__/keybindings.test.ts` and every `*.test.ts` under `electron/ipc/` — moved alongside their source files.
@@ -43,6 +46,7 @@
 ## Task 1: Backend project skeleton and build wiring
 
 **Files:**
+
 - Create: `backend/package.json`
 - Create: `backend/tsconfig.json`
 - Create: `backend/main.ts` (stub)
@@ -130,6 +134,7 @@ git commit -m "build: add empty backend project skeleton"
 ## Task 2: RPC protocol — framing, types, id generator
 
 **Files:**
+
 - Create: `backend/rpc.ts`
 - Create: `backend/rpc.test.ts`
 
@@ -139,12 +144,7 @@ Create `backend/rpc.test.ts`:
 
 ```ts
 import { describe, expect, it } from 'vitest';
-import {
-  type Message,
-  createIdGenerator,
-  encodeMessage,
-  createLineParser,
-} from './rpc.js';
+import { type Message, createIdGenerator, encodeMessage, createLineParser } from './rpc.js';
 
 describe('encodeMessage', () => {
   it('encodes a message as one JSON line terminated by \\n', () => {
@@ -171,8 +171,7 @@ describe('createLineParser', () => {
   it('parses multiple messages in one chunk', () => {
     const parser = createLineParser();
     const chunk = Buffer.from(
-      '{"kind":"evt","channel":"a","payload":1}\n' +
-        '{"kind":"evt","channel":"b","payload":2}\n',
+      '{"kind":"evt","channel":"a","payload":1}\n' + '{"kind":"evt","channel":"b","payload":2}\n',
     );
     expect(parser.push(chunk)).toEqual([
       { kind: 'evt', channel: 'a', payload: 1 },
@@ -290,6 +289,7 @@ git commit -m "feat(backend): add JSON-RPC framing and message types"
 ## Task 3: Handler registry and event emitter
 
 **Files:**
+
 - Create: `backend/registry.ts`
 - Create: `backend/registry.test.ts`
 
@@ -331,9 +331,7 @@ describe('createRegistry', () => {
       throw new Error('nope');
     });
     await reg.dispatch({ kind: 'req', id: '3', channel: 'boom', args: [] });
-    expect(outgoing).toEqual([
-      { kind: 'res', id: '3', ok: false, error: { message: 'nope' } },
-    ]);
+    expect(outgoing).toEqual([{ kind: 'res', id: '3', ok: false, error: { message: 'nope' } }]);
   });
 
   it('reports unknown channels as errors', async () => {
@@ -441,6 +439,7 @@ git commit -m "feat(backend): add handler registry with emit and dispatch"
 ## Task 4: Backend entrypoint — stdin reader, dispatch loop, `_ready`, graceful shutdown
 
 **Files:**
+
 - Modify: `backend/main.ts`
 - Create: `backend/main.test.ts`
 
@@ -565,6 +564,7 @@ git commit -m "feat(backend): add entrypoint with _ready handshake and _ping"
 ## Task 5: Electron-side bridge — spawn, invoke, event forwarder, disconnect rejection
 
 **Files:**
+
 - Create: `electron/backend-bridge.ts`
 - Create: `electron/backend-bridge.test.ts`
 
@@ -622,9 +622,7 @@ describe('createBridge', () => {
 
     // Extract the id the bridge used and send a matching response.
     const req = JSON.parse(wire.trim());
-    fake.sendFromBackend(
-      encodeMessage({ kind: 'res', id: req.id, ok: true, value: 'pong' }),
-    );
+    fake.sendFromBackend(encodeMessage({ kind: 'res', id: req.id, ok: true, value: 'pong' }));
     await expect(promise).resolves.toBe('pong');
   });
 
@@ -652,9 +650,7 @@ describe('createBridge', () => {
     fake.sendFromBackend(encodeMessage({ kind: 'evt', channel: '_ready', payload: null }));
     const received: unknown[] = [];
     bridge.on('pty:data', (p) => received.push(p));
-    fake.sendFromBackend(
-      encodeMessage({ kind: 'evt', channel: 'pty:data', payload: { n: 1 } }),
-    );
+    fake.sendFromBackend(encodeMessage({ kind: 'evt', channel: 'pty:data', payload: { n: 1 } }));
     expect(received).toEqual([{ n: 1 }]);
   });
 
@@ -704,7 +700,8 @@ export interface Bridge {
   dispose(): Promise<void>;
 }
 
-type SpawnFn = () => Pick<ChildProcess, 'stdin' | 'stdout' | 'stderr' | 'kill' | 'on' | 'once'> & EventEmitter;
+type SpawnFn = () => Pick<ChildProcess, 'stdin' | 'stdout' | 'stderr' | 'kill' | 'on' | 'once'> &
+  EventEmitter;
 
 export interface BridgeOpts {
   spawn?: SpawnFn;
@@ -846,6 +843,7 @@ git commit -m "feat(electron): add JSON-RPC bridge to backend subprocess"
 ## Task 6: Wire bridge into Electron main with end-to-end `_ping`
 
 **Files:**
+
 - Modify: `electron/main.ts`
 - Modify: `electron/backend-bridge.ts` (defaultSpawn implementation)
 - Create: `electron/backend-bridge.integration.test.ts`
@@ -962,6 +960,7 @@ git commit -m "feat(electron): spawn backend subprocess and round-trip _ping"
 ## Task 7: Pilot migration — move `system-fonts` handler to backend
 
 **Files:**
+
 - Create: `backend/handlers/system-fonts.ts`
 - Create: `backend/handlers/index.ts`
 - Modify: `backend/main.ts`
@@ -1077,6 +1076,7 @@ git commit -m "refactor(backend): migrate system-fonts handler to backend subpro
 ## Task 8: Migrate simple handlers — `tasks`, `persistence`, `keybindings`
 
 **Files:**
+
 - Move: `electron/ipc/tasks.ts` → `backend/handlers/tasks.ts`
 - Move: `electron/ipc/persistence.ts` → `backend/handlers/persistence.ts`
 - Move: `electron/ipc/keybindings.ts` → `backend/handlers/keybindings.ts`
@@ -1164,6 +1164,7 @@ git commit -m "refactor(backend): migrate tasks, persistence, keybindings to bac
 ## Task 9: Migrate `validate`, `coverage`, `pr-checks`
 
 **Files:**
+
 - Move: `electron/ipc/validate.ts` → `backend/handlers/validate.ts`
 - Move: `electron/ipc/coverage.ts` → `backend/handlers/coverage.ts`
 - Move: `electron/ipc/coverage.test.ts` → `backend/handlers/coverage.test.ts`
@@ -1249,6 +1250,7 @@ git commit -m "refactor(backend): migrate validate, coverage, pr-checks to backe
 ## Task 10: Migrate `agents`, `ask-code`, `ask-code-minimax`
 
 **Files:**
+
 - Move: `electron/ipc/agents.ts` → `backend/handlers/agents.ts`
 - Move: `electron/ipc/ask-code.ts` → `backend/handlers/ask-code.ts`
 - Move: `electron/ipc/ask-code-minimax.ts` → `backend/handlers/ask-code-minimax.ts`
@@ -1282,6 +1284,7 @@ git commit -m "refactor(backend): migrate agents and ask-code handlers to backen
 ## Task 11: Migrate `plans` and `steps` watchers
 
 **Files:**
+
 - Move: `electron/ipc/plans.ts` → `backend/handlers/plans.ts`
 - Move: `electron/ipc/steps.ts` → `backend/handlers/steps.ts`
 - Modify: `backend/handlers/index.ts`, `electron/ipc/register.ts`, `electron/main.ts`
@@ -1325,6 +1328,7 @@ git commit -m "refactor(backend): migrate plans and steps watchers to backend"
 ## Task 12: Migrate the git module
 
 **Files:**
+
 - Move: `electron/ipc/git.ts` → `backend/handlers/git.ts`
 - Move: `electron/ipc/git.test.ts` → `backend/handlers/git.test.ts`
 - Modify: `backend/handlers/index.ts`, `electron/ipc/register.ts`, `electron/main.ts`
@@ -1380,6 +1384,7 @@ git commit -m "refactor(backend): migrate git module to backend"
 ## Task 13: Migrate the pty module
 
 **Files:**
+
 - Move: `electron/ipc/pty.ts` → `backend/handlers/pty.ts`
 - Move: `electron/ipc/pty.test.ts` → `backend/handlers/pty.test.ts`
 - Modify: `backend/handlers/index.ts`, `electron/ipc/register.ts`, `electron/main.ts`
@@ -1420,11 +1425,13 @@ const send = (msg: unknown) => {
 In `backend/handlers/index.ts`:
 
 ```ts
-import { setEmit as setPtyEmit, spawnAgent, writeToAgent, /* ... */ } from './pty.js';
+import { setEmit as setPtyEmit, spawnAgent, writeToAgent /* ... */ } from './pty.js';
 // ...
 setPtyEmit((ch, p) => registry.emit(ch, p));
 registry.register(IPC.SpawnAgent, (args: unknown) => spawnAgent(args as never));
-registry.register(IPC.WriteToAgent, (args: unknown) => writeToAgent((args as never).agentId, (args as never).data));
+registry.register(IPC.WriteToAgent, (args: unknown) =>
+  writeToAgent((args as never).agentId, (args as never).data),
+);
 // ... every other PTY channel
 ```
 
@@ -1477,8 +1484,12 @@ it('onAny receives all event channels', async () => {
   fake.sendFromBackend(encodeMessage({ kind: 'evt', channel: '_ready', payload: null }));
   const seen: Array<[string, unknown]> = [];
   bridge.onAny((ch, p) => seen.push([ch, p]));
-  fake.sendFromBackend(encodeMessage({ kind: 'evt', channel: 'channel:abc', payload: { data: 'x' } }));
-  fake.sendFromBackend(encodeMessage({ kind: 'evt', channel: 'channel:def', payload: { data: 'y' } }));
+  fake.sendFromBackend(
+    encodeMessage({ kind: 'evt', channel: 'channel:abc', payload: { data: 'x' } }),
+  );
+  fake.sendFromBackend(
+    encodeMessage({ kind: 'evt', channel: 'channel:def', payload: { data: 'y' } }),
+  );
   expect(seen).toEqual([
     ['channel:abc', { data: 'x' }],
     ['channel:def', { data: 'y' }],
@@ -1512,6 +1523,7 @@ git commit -m "refactor(backend): migrate pty module and add onAny bridge forwar
 ## Task 14: Migrate the remote-access WebSocket server
 
 **Files:**
+
 - Move: `electron/remote/server.ts` → `backend/remote/server.ts`
 - Move: `electron/remote/protocol.ts` → `backend/remote/protocol.ts`
 - Move: `electron/remote/ring-buffer.ts` → `backend/remote/ring-buffer.ts`
@@ -1551,6 +1563,7 @@ git commit -m "refactor(backend): migrate remote-access server to backend"
 ## Task 15: Clean up `electron/main.ts` and delete `register.ts`
 
 **Files:**
+
 - Modify: `electron/main.ts`
 - Delete: `electron/ipc/register.ts`
 - Delete: empty directory `electron/ipc/` (if no files remain — `channels.ts` stays).
@@ -1634,6 +1647,7 @@ git commit -m "refactor(electron): fold register.ts into main.ts as generic brid
 ## Task 16: Platform-specific spawn + Windows readiness check
 
 **Files:**
+
 - Modify: `electron/backend-bridge.ts`
 - Modify: `electron/main.ts`
 - Create: `electron/backend-spawn.ts`
@@ -1790,6 +1804,7 @@ git commit -m "feat(electron): platform-specific backend spawn and readiness err
 ## Task 17: Windows folder picker guard — reject `/mnt/<letter>/` paths
 
 **Files:**
+
 - Create: `backend/handlers/path-guard.ts`
 - Create: `backend/handlers/path-guard.test.ts`
 - Modify: `backend/handlers/git.ts` (or wherever worktree-create validates the project path)
@@ -1867,6 +1882,7 @@ git commit -m "feat(backend): reject Windows-filesystem paths in WSL PoC"
 ## Task 18: Share-UI copy — localhost-only note on Windows
 
 **Files:**
+
 - Modify: `backend/remote/server.ts` (add a `platformHint` to the share payload)
 - Modify: the share-UI component (confirm path during implementation — likely under `src/components/` or `src/remote/`)
 
@@ -1915,6 +1931,7 @@ git commit -m "feat(remote): platform hint for Windows localhost-only share UI"
 ## Task 19: Docs update
 
 **Files:**
+
 - Modify: `README.md`
 - Modify: `CLAUDE.md`
 
@@ -1939,6 +1956,7 @@ the backend runs inside WSL. To build and run from source:
 5. From Windows: `npm run dev`.
 
 Limitations:
+
 - Repositories must live on the WSL filesystem (not `C:\...`).
 - Remote-access phone viewer works only over `localhost`.
 - No installer; build from source.
@@ -2051,10 +2069,10 @@ gh pr create --title "Windows + WSL support (hybrid backend subprocess)"
 
 **Spec coverage:** All four requirements in `specs/windows-platform-support/spec.md` map to tasks:
 
-- *Backend ready before window shown* → Tasks 5, 6, 16.
-- *Unreachable backend produces blocking error* → Task 16 Step 6.
-- *Repository paths are WSL-hosted* → Task 17.
-- *Unexpected backend exit halts the app* → Task 5 (pending rejection), Task 16 (user-visible dialog on spawn failure — same dialog covers subsequent exit with a helper).
+- _Backend ready before window shown_ → Tasks 5, 6, 16.
+- _Unreachable backend produces blocking error_ → Task 16 Step 6.
+- _Repository paths are WSL-hosted_ → Task 17.
+- _Unexpected backend exit halts the app_ → Task 5 (pending rejection), Task 16 (user-visible dialog on spawn failure — same dialog covers subsequent exit with a helper).
 
 **Design coverage:** Every major design section has a task or task group:
 
