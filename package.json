@@ -6,10 +6,10 @@
     "name": "Johannes Millan",
     "email": "contact@super-productivity.com"
   },
-  "main": "dist-electron/main.js",
+  "main": "dist-electron/electron/main.js",
   "type": "module",
   "scripts": {
-    "dev": "npm run compile && concurrently -k \"vite --config electron/vite.config.electron.ts\" \"wait-on http://localhost:1421 && VITE_DEV_SERVER_URL=http://localhost:1421 electron --no-sandbox dist-electron/main.js\"",
+    "dev": "npm run compile && concurrently -k \"vite --config electron/vite.config.electron.ts\" \"wait-on http://localhost:1421 && VITE_DEV_SERVER_URL=http://localhost:1421 electron --no-sandbox dist-electron/electron/main.js\"",
     "typecheck": "tsc --noEmit",
     "compile:backend": "tsc -p backend/tsconfig.json",
     "compile": "tsc -p electron/tsconfig.json && npm run compile:backend",

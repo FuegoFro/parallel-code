@@ -84,7 +84,7 @@ fixEnv();
 // Logs a warning in dev if they drift — catches mismatches before they hit users.
 function verifyPreloadAllowlist(): void {
   try {
-    const preloadPath = path.join(__dirname, '..', 'electron', 'preload.cjs');
+    const preloadPath = path.join(__dirname, '..', '..', 'electron', 'preload.cjs');
     const preloadSrc = fs.readFileSync(preloadPath, 'utf8');
     const enumValues = new Set(Object.values(IPC));
     const hasChannel = (channel: string) =>
@@ -117,7 +117,7 @@ function getIconPath(): string | undefined {
   if (app.isPackaged) {
     return path.join(process.resourcesPath, 'icon.png');
   }
-  return path.join(__dirname, '..', 'build', 'icon.png');
+  return path.join(__dirname, '..', '..', 'build', 'icon.png');
 }
 
 function createWindow() {
@@ -129,7 +129,7 @@ function createWindow() {
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : undefined,
     resizable: true,
     webPreferences: {
-      preload: path.join(__dirname, '..', 'electron', 'preload.cjs'),
+      preload: path.join(__dirname, '..', '..', 'electron', 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
     },
@@ -184,7 +184,7 @@ function createWindow() {
   if (devUrl) {
     mainWindow.loadURL(devUrl);
   } else {
-    mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
+    mainWindow.loadFile(path.join(__dirname, '../../dist/index.html'));
   }
 
   mainWindow.on('closed', () => {

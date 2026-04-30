@@ -1,5 +1,6 @@
 import { EventEmitter } from 'events';
-import { spawn as childSpawn, type ChildProcess } from 'child_process';
+import { spawn as childSpawn } from 'child_process';
+import type { Readable, Writable } from 'stream';
 import { fileURLToPath } from 'url';
 import path from 'path';
 import {
@@ -23,8 +24,12 @@ export interface Bridge {
   dispose(): Promise<void>;
 }
 
-type ChildLike = Pick<ChildProcess, 'stdin' | 'stdout' | 'stderr' | 'on' | 'once' | 'kill'> &
-  EventEmitter;
+interface ChildLike extends EventEmitter {
+  stdin: Writable | null;
+  stdout: Readable | null;
+  stderr: Readable | null;
+  kill(signal?: NodeJS.Signals | number): boolean | void;
+}
 
 type SpawnFn = () => ChildLike;
 
@@ -165,7 +170,7 @@ function defaultSpawn(): ChildLike {
   // dist-electron/ at runtime and electron/ during vitest). The backend is
   // built to dist-electron-backend/backend/main.js by `npm run compile:backend`.
   const here = path.dirname(fileURLToPath(import.meta.url));
-  const backendEntry = path.resolve(here, '../dist-electron-backend/backend/main.js');
+  const backendEntry = path.resolve(here, '../../dist-electron-backend/backend/main.js');
   const child = childSpawn(process.execPath, [backendEntry], {
     stdio: ['pipe', 'pipe', 'pipe'],
     env: {
